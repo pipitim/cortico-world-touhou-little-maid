@@ -1,10 +1,10 @@
-// 不启动 Coo 也能验的端到端测试：起一个 TlmWorld，用假宿主收事件，再用 HTTP 走一遍
+﻿// 不启动 Coo 也能验的端到端测试：起一个 TlmWorld，用假宿主收事件，再用 HTTP 走一遍
 // 「车万女仆请求 → 查状态 → 事件 → tlm_say / tlm_command → 响应」的整条链路。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import TLM from '../src/index.ts';
-import { TLM_DEFAULTS } from '../src/config.ts';
+import { TLM_DEFAULTS, configGroups } from '../src/config.ts';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -284,6 +284,58 @@ test('base64 形式的画面、坏图与健康检查', async (t) => {
   assert.equal(models.data[0].id, 'coo');
 });
 
+test('输入方式 state：只查状态，即使有新鲜画面也不附', async (t) => {
+  const { world, events, base } = await startWorld({ autoContext: 'basic', inputMode: 'state', visionMaxAgeSeconds: 30 });
+  t.after(() => world.stop());
+
+  const png = readFileSync(new URL('./fixtures/screen-1600x900.png', import.meta.url));
+  await fetch(`${base}/v1/vision`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: png });
+
+  const first = chatBody('你看到什么了？');
+  const firstJson = await (await post(base, first)).json();
+  const calls = firstJson.choices[0].message.tool_calls;
+  assert.ok(Array.isArray(calls), 'state 模式仍然先查状态');
+
+  const second = continuation(first, calls, calls.map((call) => [call.id, '状态一行']));
+  const pending = post(base, second);
+  await until(() => events.length === 1);
+  assert.equal(events[0].blobs, undefined, 'state 模式不附画面');
+  await toolOf(world, 'tlm_say').handler({ text: '只看到状态' }, { role: 'tlm' });
+  await (await pending).json();
+});
+
+test('输入方式 screen：有画面就直接进 Coo，省掉查状态那一轮', async (t) => {
+  const { world, events, base } = await startWorld({ autoContext: 'basic', inputMode: 'screen', visionMaxAgeSeconds: 30 });
+  t.after(() => world.stop());
+
+  const png = readFileSync(new URL('./fixtures/screen-1600x900.png', import.meta.url));
+  await fetch(`${base}/v1/vision`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: png });
+
+  const pending = post(base, chatBody('看到了什么？'));
+  await until(() => events.length === 1, 2000);
+  assert.equal(events[0].blobs?.length, 1);
+  await toolOf(world, 'tlm_say').handler({ text: '看到一只僵尸' }, { role: 'tlm' });
+  const body = await (await pending).json();
+  assert.equal(body.choices[0].message.content, '看到一只僵尸');
+});
+
+test('输入方式 screen：没有画面时退回去查状态', async (t) => {
+  const { world, events, base } = await startWorld({ autoContext: 'basic', inputMode: 'screen', visionMaxAgeSeconds: 30 });
+  t.after(() => world.stop());
+
+  const first = chatBody('附近有怪吗？');
+  const firstJson = await (await post(base, first)).json();
+  const calls = firstJson.choices[0].message.tool_calls;
+  assert.ok(Array.isArray(calls), '没画面就查状态');
+
+  const second = continuation(first, calls, calls.map((call) => [call.id, '状态一行']));
+  const pending = post(base, second);
+  await until(() => events.length === 1);
+  assert.equal(events[0].blobs, undefined);
+  await toolOf(world, 'tlm_say').handler({ text: '没看到画面，只能看状态' }, { role: 'tlm' });
+  await (await pending).json();
+});
+
 test('设了访问令牌就要校验', async (t) => {
   const { world, events, base } = await startWorld({ apiKey: 's3cret' });
   t.after(() => world.stop());
@@ -318,6 +370,8 @@ test('World 声明面：默认配置、工具、事件与自动上下文档位',
   assert.equal(TLM.id, 'tlm');
   assert.equal(TLM.defaults().port, 18800);
   assert.equal(TLM.defaults().autoContext, 'basic');
+  assert.equal(TLM.defaults().inputMode, 'both');
+  assert.equal(configGroups('zh').length, 3);
   assert.equal(TLM.defaults().allowCommands, true);
   assert.deepEqual((TLM.describe?.tools ?? []).map((tool) => tool.name), ['tlm_say', 'tlm_command']);
   assert.equal(TLM.describe?.events?.[0]?.type, 'tlm.chat');

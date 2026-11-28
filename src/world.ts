@@ -51,6 +51,7 @@ interface Turn {
   plans: CommandPlan[];
   receipts: string[];
   sayParts: string[];
+  attachFrame: boolean;
   wait: (() => void) | null;
   flushTimer: NodeJS.Timeout | null;
   timeoutTimer: NodeJS.Timeout | null;
@@ -381,6 +382,7 @@ export class TlmWorld implements World {
       plans: [],
       receipts: [],
       sayParts: [],
+      attachFrame: false,
       wait: null,
       flushTimer: null,
       timeoutTimer: null,
@@ -402,10 +404,16 @@ export class TlmWorld implements World {
 
     const hasContextTool = tools.some((tool) => tool.name === 'query_game_context');
     const supported = categoryIdsFromTools(tools);
-    const categories = hasContextTool ? categoriesFor(this.cfg.autoContext, supported.length ? supported : undefined) : [];
+    const mode = this.inputMode();
+    const hasFrame = this.freshFrame() !== null;
+    // state：只要状态；screen：优先画面，没画面才补查状态；both：状态 + 画面。
+    const wantsFrame = mode !== 'state' && hasFrame;
+    const wantsState = mode !== 'screen' || !hasFrame;
+    const categories = wantsState && hasContextTool ? categoriesFor(this.cfg.autoContext, supported.length ? supported : undefined) : [];
 
     const turn = this.newTurn(key, categories.length ? 'context' : 'coo');
     turn.categories = categories;
+    turn.attachFrame = wantsFrame;
     if (categories.length) {
       const calls = contextCalls(categories);
       for (const call of calls) {
@@ -473,7 +481,7 @@ export class TlmWorld implements World {
     const timeoutMs = Math.max(10, Number(this.cfg.waitSeconds) || TLM_DEFAULTS.waitSeconds) * 1000;
     turn.timeoutTimer = setTimeout(() => this.finishWait(turn), timeoutMs);
 
-    const frame = this.screen.latest(Math.max(0, Number(this.cfg.visionMaxAgeSeconds) || 0) * 1000);
+    const frame = turn.attachFrame ? this.freshFrame() : null;
     const blobs: BlobInput[] = frame
       ? [{ bytes: frame.bytes, mime: frame.mime, name: 'screen.png', fallbackText: `[screen] 480p 游戏画面（${frame.width}×${frame.height}）` }]
       : [];
@@ -628,6 +636,17 @@ export class TlmWorld implements World {
   }
 
   // ── 时间与称呼 ────────────────────────────────────────────────────────────
+
+  /** 输入方式：state / screen / both（未知值按 both）。 */
+  private inputMode(): 'state' | 'screen' | 'both' {
+    const mode = String(this.cfg.inputMode ?? '').trim().toLowerCase();
+    return mode === 'state' || mode === 'screen' ? mode : 'both';
+  }
+
+  /** 新鲜度以内的最近一帧；没有或过期就是 null。 */
+  private freshFrame(): ReturnType<ScreenCache['latest']> {
+    return this.screen.latest(Math.max(0, Number(this.cfg.visionMaxAgeSeconds) || 0) * 1000);
+  }
 
   private speaker(): string {
     return String(this.cfg.speaker || '主人').trim() || '主人';

@@ -1,8 +1,7 @@
 /**
- * 配置段 `worlds.tlm`：端口、是否允许局域网、令牌、模型名、称呼、等待上限，
- * 以及新加的「自动上下文 / 允许下指令 / 指令超时 / 画面新鲜度」。
+ * 配置段 `worlds.tlm`：连接、输入、指令三组。
  *
- * 端口、绑定、令牌需要重启这个 World；其余字段每次现读。
+ * 端口、绑定、令牌需要重启这个 World；其余字段（包括输入方式和指令开关）每次现读。
  */
 import type { ConfigGroup } from 'cortico/core/config-schema.ts';
 import type { Language } from 'cortico/core/language.ts';
@@ -12,6 +11,9 @@ export const TLM_ID = 'tlm';
 
 /** 每条消息自动查多少状态的档位。 */
 export type AutoContextLevel = 'off' | 'basic' | 'full';
+
+/** 交给 Coo 的输入：只要状态、只要画面、还是都要。 */
+export type InputMode = 'state' | 'screen' | 'both';
 
 /** `worlds.tlm` 段的形状。 */
 export interface TlmConfigSection {
@@ -28,14 +30,16 @@ export interface TlmConfigSection {
   speaker: string;
   /** 等 Coo 调 tlm_say 的上限（秒）。 */
   waitSeconds: number;
+  /** 输入方式：state / screen / both。 */
+  inputMode: InputMode;
   /** 每条消息自动查哪些状态：off / basic / full。 */
   autoContext: AutoContextLevel;
+  /** 多久以内的画面算「新鲜」；0 表示不附。 */
+  visionMaxAgeSeconds: number;
   /** 允许 Coo 通过 tlm_command 切换女仆的跟随、坐、日程、工作和技能。 */
   allowCommands: boolean;
   /** 等游戏执行指令回执的上限（秒）。 */
   commandTimeoutSeconds: number;
-  /** 多久以内的画面算「新鲜」，可以附在这条消息里；0 表示不附。 */
-  visionMaxAgeSeconds: number;
 }
 
 export const TLM_DEFAULTS: TlmConfigSection = {
@@ -46,10 +50,11 @@ export const TLM_DEFAULTS: TlmConfigSection = {
   modelName: 'coo',
   speaker: '主人',
   waitSeconds: 90,
+  inputMode: 'both',
   autoContext: 'basic',
+  visionMaxAgeSeconds: 8,
   allowCommands: true,
   commandTimeoutSeconds: 20,
-  visionMaxAgeSeconds: 8,
 };
 
 const K = `worlds.${TLM_ID}`;
@@ -60,28 +65,39 @@ interface FieldText {
 }
 
 interface Texts {
-  group: FieldText;
+  groupLink: FieldText;
+  groupInput: FieldText;
+  groupAction: FieldText;
   port: FieldText;
   bindLan: FieldText;
   apiKey: FieldText;
   modelName: FieldText;
   speaker: FieldText;
   waitSeconds: FieldText;
+  inputMode: FieldText;
   autoContext: FieldText;
+  visionMaxAgeSeconds: FieldText;
   allowCommands: FieldText;
   commandTimeoutSeconds: FieldText;
-  visionMaxAgeSeconds: FieldText;
 }
 
 const TEXT: Record<'zh' | 'en', Texts> = {
   zh: {
-    group: {
-      title: '车万女仆通道',
-      description: '给 Minecraft 的「车万女仆」（Touhou Little Maid）用的本地接口：女仆的气泡就是你说的话，她也能自己动。',
+    groupLink: {
+      title: '连接',
+      description: '车万女仆的 LLM 站点指到这里。改端口、局域网或令牌后要重启这个 World。',
+    },
+    groupInput: {
+      title: '输入：让她知道什么',
+      description: '每条消息交给 Coo 之前，先准备状态简报和最近画面；按需要取舍。',
+    },
+    groupAction: {
+      title: '指令：让她做什么',
+      description: 'Coo 能不能切换女仆的跟随、坐、日程、工作、攻击和技能。行为由女仆自己的 AI 执行。',
     },
     port: {
       title: '监听端口',
-      description: '车万女仆的 LLM 站点 URL 写成 http://127.0.0.1:<端口>/v1/chat/completions。改了要重启这个 World。',
+      description: '车万女仆的站点 URL 写成 http://127.0.0.1:<端口>/v1/chat/completions。改了要重启这个 World。',
     },
     bindLan: {
       title: '允许局域网访问',
@@ -103,9 +119,17 @@ const TEXT: Record<'zh' | 'en', Texts> = {
       title: '等待回复上限（秒）',
       description: '超时还没调用 tlm_say 就回一个省略号，免得游戏里一直转圈。',
     },
+    inputMode: {
+      title: '输入方式',
+      description: 'state：只读状态简报（省一次往返）；screen：优先附最近画面，没有画面时退回去查状态；both：状态 + 画面（默认）。',
+    },
     autoContext: {
-      title: '自动读状态',
-      description: '每条消息先查一遍游戏状态再交给 Coo。basic：世界、女仆、位置、附近；full：再加装备、主人、buff；off：只转述玩家的话。',
+      title: '状态范围',
+      description: 'basic：世界、女仆、位置、附近；full：再加装备、主人、buff；off：不查状态（只看画面）。',
+    },
+    visionMaxAgeSeconds: {
+      title: '画面新鲜度（秒）',
+      description: '游戏侧推来的画面在这个时间内才会附上；0 表示不附图（接口仍然收图）。',
     },
     allowCommands: {
       title: '允许下指令',
@@ -115,15 +139,19 @@ const TEXT: Record<'zh' | 'en', Texts> = {
       title: '指令回执超时（秒）',
       description: '等游戏确认「已经切过去了」的上限；超时只回话，不再等。',
     },
-    visionMaxAgeSeconds: {
-      title: '画面新鲜度（秒）',
-      description: '游戏侧推来的画面在这个时间内就附在这条消息里；0 表示不附（接口仍然收图）。',
-    },
   },
   en: {
-    group: {
-      title: 'Touhou Little Maid channel',
-      description: 'A local endpoint for the Minecraft mod Touhou Little Maid: the maid\'s chat bubble is what you say, and she can act on your words.',
+    groupLink: {
+      title: 'Connection',
+      description: 'The Touhou Little Maid LLM site points here. Restart this World after changing port, LAN or token.',
+    },
+    groupInput: {
+      title: 'Input: what she knows',
+      description: 'Before each line reaches Coo, a state brief and the latest frame are prepared; pick what is worth sending.',
+    },
+    groupAction: {
+      title: 'Actions: what she may do',
+      description: 'Whether Coo may switch the maid\'s follow, sit, schedule, work, attack and skills. The maid\'s own AI performs them.',
     },
     port: {
       title: 'Listen port',
@@ -149,9 +177,17 @@ const TEXT: Record<'zh' | 'en', Texts> = {
       title: 'Reply timeout (seconds)',
       description: 'If tlm_say is not called in time, an ellipsis is returned so the game does not spin forever.',
     },
+    inputMode: {
+      title: 'Input mode',
+      description: 'state: read the state brief only (one less round trip); screen: prefer the latest frame, fall back to the state brief when there is none; both: state + frame (default).',
+    },
     autoContext: {
-      title: 'Read game state',
-      description: 'Read the game state before handing each line to Coo. basic: world, maid, position, nearby; full: also equipment, owner, effects; off: forward the words only.',
+      title: 'State scope',
+      description: 'basic: world, maid, position, nearby; full: also equipment, owner, effects; off: no state query (frame only).',
+    },
+    visionMaxAgeSeconds: {
+      title: 'Screenshot freshness (seconds)',
+      description: 'A frame pushed by the game within this window is attached; 0 never attaches (the endpoint still accepts frames).',
     },
     allowCommands: {
       title: 'Allow commands',
@@ -161,16 +197,12 @@ const TEXT: Record<'zh' | 'en', Texts> = {
       title: 'Command receipt timeout (seconds)',
       description: 'How long to wait for the game to confirm a switch; after that, just answer.',
     },
-    visionMaxAgeSeconds: {
-      title: 'Screenshot freshness (seconds)',
-      description: 'A frame pushed by the game within this window is attached to the message; 0 never attaches (the endpoint still accepts frames).',
-    },
   },
 };
 
 const isZh = (language: Language): boolean => language === 'zh' || language === 'zh-Hant';
 
-/** World 的配置页；文案按界面语言给，键与取值范围各语言一致。 */
+/** World 的配置页：连接 / 输入 / 指令三组；文案按界面语言给，键与取值范围各语言一致。 */
 export function configGroups(language: Language): ConfigGroup[] {
   const t = TEXT[isZh(language) ? 'zh' : 'en'];
   const owner = `world:${TLM_ID}`;
@@ -179,8 +211,8 @@ export function configGroups(language: Language): ConfigGroup[] {
     owner,
     schema: {
       type: 'object',
-      title: t.group.title,
-      description: t.group.description,
+      title: t.groupLink.title,
+      description: t.groupLink.description,
       properties: {
         [`${K}.port`]: { type: 'integer', title: t.port.title, description: t.port.description, minimum: 1024, maximum: 65535, 'x-hot': true },
         [`${K}.bindLan`]: { type: 'boolean', title: t.bindLan.title, description: t.bindLan.description, 'x-warning': true },
@@ -188,10 +220,31 @@ export function configGroups(language: Language): ConfigGroup[] {
         [`${K}.modelName`]: { type: 'string', title: t.modelName.title, description: t.modelName.description, 'x-hot': true },
         [`${K}.speaker`]: { type: 'string', title: t.speaker.title, description: t.speaker.description, 'x-hot': true },
         [`${K}.waitSeconds`]: { type: 'number', title: t.waitSeconds.title, description: t.waitSeconds.description, minimum: 10, maximum: 600, multipleOf: 1, 'x-hot': true },
+      },
+    },
+  }, {
+    id: `${owner}:input`,
+    owner,
+    schema: {
+      type: 'object',
+      title: t.groupInput.title,
+      description: t.groupInput.description,
+      properties: {
+        [`${K}.inputMode`]: { type: 'string', title: t.inputMode.title, description: t.inputMode.description, enum: ['state', 'screen', 'both'], 'x-hot': true },
         [`${K}.autoContext`]: { type: 'string', title: t.autoContext.title, description: t.autoContext.description, enum: ['off', 'basic', 'full'], 'x-hot': true },
+        [`${K}.visionMaxAgeSeconds`]: { type: 'number', title: t.visionMaxAgeSeconds.title, description: t.visionMaxAgeSeconds.description, minimum: 0, maximum: 120, multipleOf: 1, 'x-hot': true },
+      },
+    },
+  }, {
+    id: `${owner}:action`,
+    owner,
+    schema: {
+      type: 'object',
+      title: t.groupAction.title,
+      description: t.groupAction.description,
+      properties: {
         [`${K}.allowCommands`]: { type: 'boolean', title: t.allowCommands.title, description: t.allowCommands.description, 'x-hot': true },
         [`${K}.commandTimeoutSeconds`]: { type: 'number', title: t.commandTimeoutSeconds.title, description: t.commandTimeoutSeconds.description, minimum: 5, maximum: 120, multipleOf: 1, 'x-hot': true },
-        [`${K}.visionMaxAgeSeconds`]: { type: 'number', title: t.visionMaxAgeSeconds.title, description: t.visionMaxAgeSeconds.description, minimum: 0, maximum: 120, multipleOf: 1, 'x-hot': true },
       },
     },
   }];

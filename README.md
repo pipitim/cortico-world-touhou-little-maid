@@ -5,6 +5,7 @@
 - 女仆知道**自己和主人的状态**（维度、天气、血量、日程、位置、附近实体、背包、护甲）；
 - Coo 只负责**看懂状态、说话、下指令**；
 - **走路、寻路、收割、补种、喂动物、战斗全部交给 TLM 自己的 AI**——Coo 切模式，不抢方向盘；
+- 输入方式可选：**只读状态**（省一次往返）、**优先画面**、或**两者都要**（默认）；
 - 可选：游戏侧把画面推给扩展，扩展自己压到 **480p** 再交给 Coo。
 
 不改游戏、不写 mod（画面部分留了接口，等 mod 来接）、不轮询 transcript。
@@ -83,6 +84,16 @@ Content-Type: image/png          ← 直接发 PNG 字节
 - 收到的帧在下一条 `tlm.chat` 里按 `visionMaxAgeSeconds`（默认 8 秒）决定附不附：附上时是一张 `image/png` 的 blob，模型不支持图片时会退化成一行文字说明。
 - 怎么让 mod 推帧、推多勤，见 [docs/vision-protocol.md](docs/vision-protocol.md)。
 
+## 配置界面
+
+装好、重启 Coopanion、在世界页启用之后，**配置表单会自动出现**，不用另写 UI：Coopanion 按扩展声明的 config schema 渲染成三组——
+
+- **连接**：端口、局域网、令牌、模型名、称呼、等待上限；
+- **输入：让她知道什么**：输入方式（state / screen / both）、状态范围（off / basic / full）、画面新鲜度；
+- **指令：让她做什么**：允许下指令、指令回执超时。
+
+每个字段都带说明；`x-hot` 的改动即时生效，端口 / 局域网 / 令牌三项要在这个 World 上点一次「重启」。世界卡片上还有三个徽标：端口、正在等回复、最近一帧的尺寸。
+
 ## 配置（`worlds.tlm.*`）
 
 | 键 | 默认 | 说明 |
@@ -93,10 +104,11 @@ Content-Type: image/png          ← 直接发 PNG 字节
 | `modelName` | `coo` | 站点里的「模型」填同一个名字 |
 | `speaker` | `主人` | 事件里的说话人标签 |
 | `waitSeconds` | 90 | 等 Coo 说话的上限 |
+| `inputMode` | `both` | `state` 只读状态；`screen` 优先画面、没画面退回去查状态；`both` 状态 + 画面 |
 | `autoContext` | `basic` | `off` / `basic` / `full`，每句话先查多少状态 |
+| `visionMaxAgeSeconds` | 8 | 画面多久以内算新鲜；0 表示不附（接口照收） |
 | `allowCommands` | 开 | 关掉后 Coo 只能说话，不能让她动 |
 | `commandTimeoutSeconds` | 20 | 等游戏确认切换的上限 |
-| `visionMaxAgeSeconds` | 8 | 画面多久以内算新鲜；0 表示不附（接口照收） |
 
 ## 安装
 

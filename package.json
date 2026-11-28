@@ -1,6 +1,6 @@
 {
   "name": "cortico-world-touhou-little-maid",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Cortico World: your Coopanion pet reads the game state through a Touhou Little Maid, speaks in the maid's chat bubble, and flips her follow/sit/schedule/work modes while the mod's own AI does the walking and fighting. Optional 480p game frames over a local endpoint.",
   "keywords": [
