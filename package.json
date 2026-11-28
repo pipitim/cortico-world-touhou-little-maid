@@ -2,7 +2,7 @@
   "name": "cortico-world-touhou-little-maid",
   "version": "0.3.0",
   "type": "module",
-  "description": "Cortico World: your Coopanion pet reads the game state through a Touhou Little Maid, speaks in the maid's chat bubble, and flips her follow/sit/schedule/work modes while the mod's own AI does the walking and fighting. Optional 480p game frames over a local endpoint.",
+  "description": "Reads a Touhou Little Maid's game state, speaks through her chat bubble, and switches her follow/sit/schedule/work/attack modes; the mod's own AI does the walking and fighting. Optional 480p game frames.",
   "keywords": [
     "cortico-world",
     "cortico",
@@ -27,11 +27,11 @@
     "locales": {
       "zh": {
         "displayName": "车万女仆 · Touhou Little Maid",
-        "description": "把 Minecraft 的「车万女仆」接成 Coo 的感官和指挥通道：先读女仆与主人的状态（维度、天气、血量、日程、位置、附近实体、背包），再让 Coo 在气泡里说话、或切换跟随/坐/日程/工作/攻击；走路、寻路、收割、战斗由女仆自己的 AI 跑。可选接收游戏画面并压到 480p。"
+        "description": "把 Minecraft 的「车万女仆」接成 Coo 的感官和指挥通道：先读女仆和主人的状态（维度、天气、血量、日程、位置、附近实体、背包），再让 Coo 在气泡里说话，或切换跟随、坐下、日程、工作、攻击。走路、收割和战斗由女仆自己的 AI 完成；可选接收 480p 游戏画面。"
       },
       "en": {
         "displayName": "Touhou Little Maid",
-        "description": "Turns a Touhou Little Maid into your Coopanion pet's senses and command channel: it reads the maid's and the owner's state (dimension, weather, health, schedule, position, nearby entities, inventory), then lets the pet speak in the maid's bubble or switch follow/sit/schedule/work/attack while the mod's own AI does the walking, harvesting and fighting. Optionally accepts 480p game frames."
+        "description": "Turns a Touhou Little Maid into your Coopanion pet's senses and command channel: it reads the maid's and the owner's state (dimension, weather, health, schedule, position, nearby entities, inventory), then lets the pet speak in the maid's chat bubble or switch follow/sit/schedule/work/attack — the mod's own AI does the walking, harvesting and fighting. Optional 480p game frames."
       }
     },
     "tags": [
