@@ -147,11 +147,21 @@ node --experimental-transform-types scripts/check-manifest.mjs    # 用 Coopanio
 
 `check-dry-mount` / `check-manifest` 需要本机装了 Coopanion，路径可用 `CORTICO_SRC` 覆盖。
 
-## 发布
+## 发布到 Coo 扩展市场
 
-1. 改 `package.json` 的 `author` / `repository` / `homepage` / `bugs`。
-2. `npm run describe && npm test`，然后 `npm publish --access public`。
-3. 收录进官方索引仓 [Pal-AI-Lab/cortico-extensions](https://github.com/Pal-AI-Lab/cortico-extensions) 后，扩展页可搜到。
+扩展本身发布在 **npm**，市场（索引仓 [Pal-AI-Lab/cortico-extensions](https://github.com/Pal-AI-Lab/cortico-extensions)）的 Action 扫 npm 收录，**不需要往索引仓提 PR**（PR 只用于改标签词表）。
+
+1. 先把 `package.json` 的 `author` / `repository` / `homepage` / `bugs` 换成真地址（`repository` 指向 GitHub 仓库，详情页与“官方”判断都看它）。
+2. 检查 `npm run describe && node test/e2e.test.mjs`，确认 `describe.json` 与源码一致、测试全过。
+3. `npm publish --access public`（名字被占就换成 `@你的scope/cortico-world-touhou-little-maid`）。
+4. 市场 Action 每 30 分钟扫一次 npm；想立刻收录，去索引仓开一个
+   `[sync] cortico-world-touhou-little-maid` 的 issue（`[同步]` 也认），Action 会马上同步、回帖并关闭。
+5. 标签写在自己的 `cortico.tags` 里即可（当前：`game`、`external-setup`、`high-cost`、`experimental`）；
+   蓝色官方标注（`coopanion`）只能由维护者加，可另开 `[other]` 申请。
+6. 想申请**认证**：发布过至少两个版本后，在索引仓开 `[certify]` issue，附稳定运行与更新记录。
+
+> 市场只读 npm 包的 `package.json`、`describe.json`、`CHANGELOG.md`、图标与截图，不执行包里的代码。
+> 当前版本在 `CHANGELOG.md` 里有对应 `## 版本` 段，卡片的“更新说明”才显示；`cortico.screenshots` 可选（还没放）。
 
 ## 安全与边界
 

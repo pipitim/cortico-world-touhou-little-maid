@@ -36,7 +36,9 @@
     },
     "tags": [
       "game",
-      "local"
+      "external-setup",
+      "high-cost",
+      "experimental"
     ],
     "icon": "assets/icon.svg",
     "describe": "describe.json"

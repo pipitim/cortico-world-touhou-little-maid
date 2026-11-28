@@ -1,10 +1,11 @@
-# Changelog
+﻿# Changelog
 
 ## 0.3.0
 
 - **输入方式可配**：新配置 `inputMode` —— `state` 只读状态简报、`screen` 优先最近画面（没有才退回去查状态）、`both` 都要（默认）。切到 `screen` 且有新鲜画面时省掉一次查状态往返。
 - **配置分组**：配置页拆成「连接 / 输入 / 指令」三组，字段说明补齐；世界卡片新增「最近画面」徽标（尺寸）。
 - 测试扩到 14 个用例（新增 state 不附图、screen 直进 Coo、screen 无画面回落）。
+- 市场标签：game、external-setup、high-cost、experimental。
 
 ## 0.2.0
 
