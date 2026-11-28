@@ -12,7 +12,7 @@
     "llm"
   ],
   "license": "MIT",
-  "author": "cortico-world-touhou-little-maid authors",
+  "author": "pipixiaaa",
   "engines": {
     "node": ">=22"
   },
@@ -65,5 +65,13 @@
     "@types/node": "^22.10.0",
     "cortico": "^0.2.3",
     "typescript": "^5.7.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pipitim/cortico-world-touhou-little-maid.git"
+  },
+  "homepage": "https://github.com/pipitim/cortico-world-touhou-little-maid#readme",
+  "bugs": {
+    "url": "https://github.com/pipitim/cortico-world-touhou-little-maid/issues"
   }
 }
