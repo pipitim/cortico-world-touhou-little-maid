@@ -1,0 +1,67 @@
+﻿{
+    "name":  "cortico-world-touhou-little-maid",
+    "version":  "0.2.0",
+    "type":  "module",
+    "description":  "Cortico World: your Coopanion pet reads the game state through a Touhou Little Maid, speaks in the maid\u0027s chat bubble, and flips her follow/sit/schedule/work modes while the mod\u0027s own AI does the walking and fighting. Optional 480p game frames over a local endpoint.",
+    "keywords":  [
+                     "cortico-world",
+                     "cortico",
+                     "coopanion",
+                     "minecraft",
+                     "touhou-little-maid",
+                     "llm"
+                 ],
+    "license":  "MIT",
+    "author":  "cortico-world-touhou-little-maid authors",
+    "engines":  {
+                    "node":  "\u003e=22"
+                },
+    "main":  "./src/index.ts",
+    "exports":  {
+                    ".":  "./src/index.ts"
+                },
+    "cortico":  {
+                    "kind":  "world",
+                    "api":  6,
+                    "displayName":  "车万女仆 · Touhou Little Maid",
+                    "locales":  {
+                                    "zh":  {
+                                               "displayName":  "车万女仆 · Touhou Little Maid",
+                                               "description":  "把 Minecraft 的「车万女仆」接成 Coo 的嘴巴：女仆头顶的气泡就是 Coo 自己想过、说过的那句话。本地 OpenAI 兼容接口，一句话一次请求，不需要轮询、不需要改游戏。"
+                                           },
+                                    "en":  {
+                                               "displayName":  "Touhou Little Maid",
+                                               "description":  "Talk to your Coopanion pet through a maid in Minecraft: the maid\u0027s chat bubble carries the pet\u0027s own words. A local OpenAI-compatible endpoint, one request per line, no game changes."
+                                           }
+                                },
+                    "tags":  [
+                                 "game",
+                                 "local"
+                             ],
+                    "icon":  "assets/icon.svg",
+                    "describe":  "describe.json"
+                },
+    "files":  [
+                  "src",
+                  "assets",
+                  "docs",
+                  "scripts",
+                  "describe.json",
+                  "README.md",
+                  "CHANGELOG.md",
+                  "LICENSE"
+              ],
+    "scripts":  {
+                    "describe":  "node scripts/describe.mjs",
+                    "test":  "node test/e2e.test.mjs",
+                    "typecheck":  "tsc --noEmit"
+                },
+    "publishConfig":  {
+                          "access":  "public"
+                      },
+    "devDependencies":  {
+                            "@types/node":  "^22.10.0",
+                            "cortico":  "^0.2.3",
+                            "typescript":  "^5.7.2"
+                        }
+}

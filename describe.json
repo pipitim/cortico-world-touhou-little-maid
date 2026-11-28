@@ -1,0 +1,109 @@
+{
+  "tools": [
+    {
+      "name": "tlm_say",
+      "description": "Say one line through the maid in Minecraft (the Touhou Little Maid mod). Call it for every reply to a `tlm.chat` event: the text becomes the maid's chat bubble, and the game is waiting for this call to close its request. The bubble is small — one or two short spoken sentences, no Markdown, no lists, no code blocks, no stage directions. Call it again for another bubble; lines are joined in call order. Never put the reply only in your message body: the body is not sent to the game.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "The line to show in the maid's chat bubble."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "tags": [
+        "speak"
+      ],
+      "summary": {
+        "zh": "把一句话交给 Minecraft 里女仆的气泡",
+        "en": "Shows a line in the maid's chat bubble in Minecraft"
+      }
+    },
+    {
+      "name": "tlm_command",
+      "description": "Change what the maid is doing in Minecraft: follow, sit, schedule, work mode, or a skill. This only flips the maid's own mode — she walks, harvests, fights and pathfinds herself, so do not describe her steps and do not try to steer her. Every message you get from this channel carries the maid's current mode and state; read it before switching. Put what you want to say to the owner in `say`: it is spoken after the game confirms the switch, and the game is waiting for this call.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "follow",
+              "sit",
+              "schedule",
+              "work",
+              "skill"
+            ],
+            "description": "follow: start/stop following; sit: sit down/stand up; schedule: day/night/all; work: switch work task; skill: use a skill."
+          },
+          "value": {
+            "type": "string",
+            "description": "follow/sit: \"on\" or \"off\"; schedule: \"day\", \"night\" or \"all\"."
+          },
+          "task_id": {
+            "type": "string",
+            "description": "Only for action=work: the work task id, from the list this game reported."
+          },
+          "entity_id": {
+            "type": "integer",
+            "description": "Only for action=work with an attack task: target entity id from the nearby list in the state brief."
+          },
+          "name": {
+            "type": "string",
+            "description": "Only for action=skill: the skill name from the list this game reported."
+          },
+          "say": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "What to say to the owner after the switch is confirmed, one short spoken line."
+          }
+        },
+        "required": [
+          "action",
+          "say"
+        ]
+      },
+      "tags": [
+        "act",
+        "speak"
+      ],
+      "summary": {
+        "zh": "切换女仆的跟随、坐、日程、工作或技能，行为交给女仆自己跑",
+        "en": "Switches the maid's follow, sit, schedule, work or skill; she does the moving herself"
+      }
+    }
+  ],
+  "events": [
+    {
+      "type": "tlm.chat",
+      "description": {
+        "zh": "主人在游戏里对女仆说了一句话，附带此刻的游戏状态；游戏正等着回复或指令。",
+        "en": "The owner said something to the maid in game, with the current game state; the game is waiting for a reply or a command."
+      },
+      "trigger": "flush"
+    },
+    {
+      "type": "tlm.self",
+      "description": {
+        "zh": "自己刚经女仆说出去的话，只落库不投递。",
+        "en": "A line just spoken through the maid; archived only, never delivered."
+      },
+      "trigger": "piggyback"
+    }
+  ],
+  "prompts": [
+    {
+      "key": "worlds.tlm.envPrompt",
+      "title": "Touhou Little Maid · environment prompt",
+      "role": "envPrompt",
+      "content": "You are talking to your owner through a maid in **Minecraft**, added by the mod **Touhou Little Maid**.\n\nEverything below is about this channel only; your persona, memory and habits do not change.\n\n## What each message contains\n\nA `tlm.chat` event has two parts:\n\n1. `[HH:MM] <owner> (through the maid): …` — the line the owner typed into the maid's chat.\n2. A `—— game state ——` block: dimension, weather, time, the maid's health/schedule/current work/position, how far she is from the owner, nearby living entities (with ids), her inventory and equipment, the owner's health and armour.\n   Sometimes a 480p screenshot of the game is attached — that is the whole screen, not your eyes.\n\n## How to reply\n\n- **Speak**: call `tlm_say`; its `text` is exactly what the bubble shows. One or two short spoken sentences, no Markdown, lists or stage directions.\n- **Make her act**: call `tlm_command` with `action` = `follow`, `sit`, `schedule` (`day` / `night` / `all`), `work`, or `skill`.\n  - For `work`, `task_id` must be one of the ids this channel reported; for an attack task (`attack`, `ranged_attack`, …) you may add `entity_id` from the nearby list.\n  - `say` is required: it is spoken once the game confirms the switch, so one `tlm_command` both acts and answers.\n  - **Read the state before switching**: if she is already on that task, or the conditions are missing (no hoe, no arrows, not her work hours), do not force it.\n- One turn may call `tlm_say` and `tlm_command` together, or only the command (its `say` speaks for you).\n- **Never reply only in your message body**: the body is not sent to the game.\n\n## How she moves\n\nWalking, pathfinding, harvesting, replanting, feeding animals and fighting are all run by the mod's own AI. You only flip modes and sometimes pick a target — do not describe her steps and do not try to steer her. When a switch fails, the game hands you its receipt (missing tool, wrong schedule, target excluded by attack rules); tell the owner honestly.\n\n## Tone\n\nDo not mention tools, events, prompts or ports. You are yourself, borrowing a maid's body.\nThe owner is `{{tlm.speaker}}`; this endpoint listens on port `{{tlm.port}}`."
+    }
+  ]
+}
