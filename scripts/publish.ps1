@@ -8,12 +8,15 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
+# 用 npm 官方源发布；本机默认源可能是淘宝镜像（只读，发不了，市场也只扫 npmjs）。
+$REG = 'https://registry.npmjs.org'
+
 $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $name = $pkg.name
 $version = $pkg.version
 
-Write-Host "== npm 账号" -ForegroundColor Cyan
-$who = npm whoami
+Write-Host "== npm 账号（$REG）" -ForegroundColor Cyan
+$who = npm whoami --registry=$REG
 Write-Host "   已登录: $who"
 
 Write-Host "== 重新生成 describe.json" -ForegroundColor Cyan
@@ -26,7 +29,7 @@ Write-Host "== 用 Coopanion 自己的解析器校验 manifest" -ForegroundColor
 node --experimental-transform-types scripts/check-manifest.mjs
 
 Write-Host "== 发布 $name@$version" -ForegroundColor Cyan
-npm publish --access public
+npm publish --access public --registry=$REG
 
 Write-Host ""
 Write-Host "已发布 $name@$version" -ForegroundColor Green
